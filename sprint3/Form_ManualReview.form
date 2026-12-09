@@ -1,0 +1,33 @@
+{
+  "components": [
+    {
+      "label": "Organic claim approved?",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_approved",
+        "columns": null
+      },
+      "id": "Field_reviewApproved",
+      "key": "reviewApproved"
+    },
+    {
+      "label": "Review notes",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_notes",
+        "columns": null
+      },
+      "id": "Field_reviewNotes",
+      "key": "reviewNotes"
+    }
+  ],
+  "type": "default",
+  "id": "Form_ManualReview",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}
