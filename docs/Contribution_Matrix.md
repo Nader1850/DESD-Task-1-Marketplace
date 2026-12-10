@@ -15,9 +15,9 @@
 
 | Group Member | Student ID | Primary Roles & Responsibilities | Key Artefacts & GitHub Evidence | Agreed Contribution (%) | Member Signature / Confirmation |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Nader Uddin** | `24061972` | Technical Lead, Repository Management, Strategic & Operational BPMN, Camunda 8 Execution | `strategic-bpmn.bpmn`, `product-listing.bpmn`, `inventory-management.bpmn`, `Form_ProductDetails.form`, `README.md`, Kanban Board, PR reviews | *[e.g., 40%]* | ___________________ |
+| **Nader Uddin** | `24061972` | Technical Lead, Repository Management, Strategic & Operational BPMN, Camunda 8 Execution | `strategic-bpmn.bpmn`, `product-listing.bpmn`, `inventory-management.bpmn`, `Form_ProductDetails.form`, `README.md`, Kanban Board, PR reviews | *[e.g., 40%]* | _*Nader Uddin*_______________ |
 | **Muhammad Raza** | `25020179` | Business Process Analyst (Sprint 1), Socio-Technical Modeller (Sprint 2), LESP & Traceability Lead (Sprint 3) | `docs/business_process_analysis.md` (PR #8), `docs/i_star_models/strategic_dependency_model.drawio` & `.svg`, `strategic_rationale_model.drawio` & `.svg`, `socio_technical_analysis.md` (PR #10), `docs/LESP_Evaluation.md`, `docs/Traceability_Matrix.md`, `docs/Contribution_Matrix.md` | *[e.g., 35%]* | *Muhammad Raza* |
-| **Imed Adjeneg** | *[Student ID]* | Sprint 2 LESP Draft, Task 2 Integration Documentation & Form Variable Validation | `docs/UC1 LESP Evaluation and i –BPMN Traceability (Sprint 2).docx`, Task 2 integration & form validation support | *[e.g., 25%]* | ___________________ |
+| **Imed Adjeneg** | *[Student ID]* | Sprint 2 LESP Draft, Task 2 Integration Documentation & Form Variable Validation | `docs/UC1 LESP Evaluation and i –BPMN Traceability (Sprint 2).docx`, Task 2 integration & form validation support | *[e.g., 25%]* | __*Imed Adjeneg*_________________ |
 
 ---
 
