@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
-  <bpmn:process id="ProductListingProcess" name="Product Listing Validation" isExecutable="true">
+  <bpmn:process id="ProductListingProcess" name="Enterprise Product Listing Validation" isExecutable="true">
     <bpmn:startEvent id="StartEvent_1" name="Start Listing">
       <bpmn:outgoing>Flow_Start</bpmn:outgoing>
     </bpmn:startEvent>
@@ -8,11 +8,17 @@
       <bpmn:extensionElements>
         <zeebe:formDefinition formId="Form_ProductDetails" />
         <zeebe:assignmentDefinition assignee="demo" />
+        <zeebe:userTask />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Start</bpmn:incoming>
-      <bpmn:incoming>Flow_Invalid</bpmn:incoming>
-      <bpmn:outgoing>Flow_CheckAuth</bpmn:outgoing>
+      <bpmn:incoming>Flow_Rejected_Form</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToParallel</bpmn:outgoing>
     </bpmn:userTask>
+    <bpmn:parallelGateway id="Gateway_Split" name="Process Data">
+      <bpmn:incoming>Flow_ToParallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckAuth</bpmn:outgoing>
+      <bpmn:outgoing>Flow_CheckTerms</bpmn:outgoing>
+    </bpmn:parallelGateway>
     <bpmn:exclusiveGateway id="Gateway_CheckAuth" name="Is Producer Authorized?" default="Flow_NotAuthorized">
       <bpmn:incoming>Flow_CheckAuth</bpmn:incoming>
       <bpmn:outgoing>Flow_Authorized</bpmn:outgoing>
@@ -21,10 +27,20 @@
     <bpmn:endEvent id="EndEvent_NotAuth" name="Rejected: Unauthorized">
       <bpmn:incoming>Flow_NotAuthorized</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:exclusiveGateway id="Gateway_CheckValid" name="Are mandatory fields valid?" default="Flow_Invalid">
+    <bpmn:exclusiveGateway id="Gateway_CheckTerms" name="Agreed to Terms?" default="Flow_TermsRejected">
+      <bpmn:incoming>Flow_CheckTerms</bpmn:incoming>
+      <bpmn:outgoing>Flow_TermsAccepted</bpmn:outgoing>
+      <bpmn:outgoing>Flow_TermsRejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="Gateway_Join" name="Merge Data">
       <bpmn:incoming>Flow_Authorized</bpmn:incoming>
+      <bpmn:incoming>Flow_TermsAccepted</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToDMN</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="Gateway_CheckValid" name="Are fields valid?" default="Flow_Rejected_Form">
+      <bpmn:incoming>Flow_CheckValid</bpmn:incoming>
       <bpmn:outgoing>Flow_Valid</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Invalid</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected_Form</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:exclusiveGateway id="Gateway_IsOrganic" name="Organic Claimed?" default="Flow_NotOrganic">
       <bpmn:incoming>Flow_Valid</bpmn:incoming>
@@ -67,15 +83,23 @@
       <bpmn:incoming>Flow_ReviewComplete</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_Start" sourceRef="StartEvent_1" targetRef="Task_EnterDetails" />
-    <bpmn:sequenceFlow id="Flow_CheckAuth" sourceRef="Task_EnterDetails" targetRef="Gateway_CheckAuth" />
-    <bpmn:sequenceFlow id="Flow_Authorized" name="Yes" sourceRef="Gateway_CheckAuth" targetRef="Gateway_CheckValid">
+    <bpmn:sequenceFlow id="Flow_ToParallel" sourceRef="Task_EnterDetails" targetRef="Gateway_Split" />
+    <bpmn:sequenceFlow id="Flow_CheckAuth" sourceRef="Gateway_Split" targetRef="Gateway_CheckAuth" />
+    <bpmn:sequenceFlow id="Flow_CheckTerms" sourceRef="Gateway_Split" targetRef="Gateway_CheckTerms" />
+    <bpmn:sequenceFlow id="Flow_Authorized" name="Yes" sourceRef="Gateway_CheckAuth" targetRef="Gateway_Join">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= isAuthorized = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_NotAuthorized" name="No" sourceRef="Gateway_CheckAuth" targetRef="EndEvent_NotAuth" />
-    <bpmn:sequenceFlow id="Flow_Valid" name="Valid" sourceRef="Gateway_CheckValid" targetRef="Gateway_IsOrganic">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= productName != null and price != null</bpmn:conditionExpression>
+    <bpmn:sequenceFlow id="Flow_TermsAccepted" name="Yes" sourceRef="Gateway_CheckTerms" targetRef="Gateway_Join">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= agreedToTerms = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_Invalid" name="Missing Info" sourceRef="Gateway_CheckValid" targetRef="Task_EnterDetails" />
+    <bpmn:sequenceFlow id="Flow_TermsRejected" name="No" sourceRef="Gateway_CheckTerms" targetRef="Task_EnterDetails" />
+    <bpmn:sequenceFlow id="Flow_ToDMN" sourceRef="Gateway_Join" targetRef="Task_CheckCategory" />
+    <bpmn:sequenceFlow id="Flow_CheckValid" sourceRef="Task_CheckCategory" targetRef="Gateway_CheckValid" />
+    <bpmn:sequenceFlow id="Flow_Valid" name="Valid" sourceRef="Gateway_CheckValid" targetRef="Gateway_IsOrganic">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= productName != null and price != null and quantity != null</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Rejected_Form" name="Missing Info" sourceRef="Gateway_CheckValid" targetRef="Task_EnterDetails" />
     <bpmn:sequenceFlow id="Flow_Organic" name="Yes" sourceRef="Gateway_IsOrganic" targetRef="Task_VerifyAPI">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= isOrganic = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -84,137 +108,200 @@
     <bpmn:sequenceFlow id="Flow_ErrorHandler" sourceRef="BoundaryError_API" targetRef="Task_ManualReview" />
     <bpmn:sequenceFlow id="Flow_TimeoutHandler" sourceRef="BoundaryTimer_API" targetRef="Task_ManualReview" />
     <bpmn:sequenceFlow id="Flow_ReviewComplete" sourceRef="Task_ManualReview" targetRef="EndEvent_Success" />
+    <bpmn:scriptTask id="Task_CheckCategory" name="Evaluate Category Rules">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=true" resultVariable="categoryValid" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToDMN</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckValid</bpmn:outgoing>
+    </bpmn:scriptTask>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="ProductListingProcess">
       <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
-        <dc:Bounds x="152" y="252" width="36" height="36" />
+        <dc:Bounds x="152" y="282" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="142" y="295" width="57" height="14" />
+          <dc:Bounds x="141" y="325" width="59" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_EnterDetails_di" bpmnElement="Task_EnterDetails">
-        <dc:Bounds x="240" y="230" width="100" height="80" />
+        <dc:Bounds x="240" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Split_di" bpmnElement="Gateway_Split">
+        <dc:Bounds x="390" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="386" y="332" width="72" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_CheckAuth_di" bpmnElement="Gateway_CheckAuth" isMarkerVisible="true">
-        <dc:Bounds x="390" y="245" width="50" height="50" />
+        <dc:Bounds x="490" y="155" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="380" y="302" width="70" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_CheckValid_di" bpmnElement="Gateway_CheckValid" isMarkerVisible="true">
-        <dc:Bounds x="490" y="245" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="475" y="302" width="82" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_IsOrganic_di" bpmnElement="Gateway_IsOrganic" isMarkerVisible="true">
-        <dc:Bounds x="590" y="245" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="585" y="302" width="61" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_VerifyAPI_di" bpmnElement="Task_VerifyAPI">
-        <dc:Bounds x="690" y="170" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ManualReview_di" bpmnElement="Task_ManualReview">
-        <dc:Bounds x="690" y="330" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
-        <dc:Bounds x="852" y="192" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="836" y="235" width="72" height="14" />
+          <dc:Bounds x="477" y="115" width="81" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_NotAuth_di" bpmnElement="EndEvent_NotAuth">
-        <dc:Bounds x="397" y="92" width="36" height="36" />
+        <dc:Bounds x="492" y="52" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="382" y="54.5" width="66" height="27" />
+          <dc:Bounds x="470" y="95" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BoundaryTimer_API_di" bpmnElement="BoundaryTimer_API">
-        <dc:Bounds x="722" y="232" width="36" height="36" />
+      <bpmndi:BPMNShape id="Gateway_CheckTerms_di" bpmnElement="Gateway_CheckTerms" isMarkerVisible="true">
+        <dc:Bounds x="490" y="375" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="764" y="265" width="66" height="14" />
+          <dc:Bounds x="480" y="435" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Join_di" bpmnElement="Gateway_Join">
+        <dc:Bounds x="590" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="522" y="293" width="58" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_CheckValid_di" bpmnElement="Gateway_CheckValid" isMarkerVisible="true">
+        <dc:Bounds x="840" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="826" y="251" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_IsOrganic_di" bpmnElement="Gateway_IsOrganic" isMarkerVisible="true">
+        <dc:Bounds x="940" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="928" y="332" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_VerifyAPI_di" bpmnElement="Task_VerifyAPI">
+        <dc:Bounds x="1040" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ManualReview_di" bpmnElement="Task_ManualReview">
+        <dc:Bounds x="1040" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
+        <dc:Bounds x="1202" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1183" y="325" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0cjruf1_di" bpmnElement="Task_CheckCategory">
+        <dc:Bounds x="690" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BoundaryTimer_API_di" bpmnElement="BoundaryTimer_API">
+        <dc:Bounds x="1072" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1114" y="355" width="66" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BoundaryError_API_di" bpmnElement="BoundaryError_API">
-        <dc:Bounds x="722" y="232" width="36" height="36" />
+        <dc:Bounds x="1072" y="322" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="764" y="248" width="48" height="14" />
+          <dc:Bounds x="1114" y="338" width="48" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_Start_di" bpmnElement="Flow_Start">
-        <di:waypoint x="188" y="270" />
-        <di:waypoint x="240" y="270" />
+        <di:waypoint x="188" y="300" />
+        <di:waypoint x="240" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToParallel_di" bpmnElement="Flow_ToParallel">
+        <di:waypoint x="340" y="300" />
+        <di:waypoint x="390" y="300" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_CheckAuth_di" bpmnElement="Flow_CheckAuth">
-        <di:waypoint x="340" y="270" />
-        <di:waypoint x="390" y="270" />
+        <di:waypoint x="415" y="275" />
+        <di:waypoint x="415" y="180" />
+        <di:waypoint x="490" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CheckTerms_di" bpmnElement="Flow_CheckTerms">
+        <di:waypoint x="415" y="325" />
+        <di:waypoint x="415" y="400" />
+        <di:waypoint x="490" y="400" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Authorized_di" bpmnElement="Flow_Authorized">
-        <di:waypoint x="440" y="270" />
-        <di:waypoint x="490" y="270" />
+        <di:waypoint x="540" y="180" />
+        <di:waypoint x="615" y="180" />
+        <di:waypoint x="615" y="275" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="452" y="245" width="18" height="14" />
+          <dc:Bounds x="567" y="156" width="18" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_NotAuthorized_di" bpmnElement="Flow_NotAuthorized">
-        <di:waypoint x="415" y="245" />
-        <di:waypoint x="412" y="128" />
+        <di:waypoint x="515" y="155" />
+        <di:waypoint x="515" y="88" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="390" y="183" width="15" height="14" />
+          <dc:Bounds x="523" y="115" width="14" height="14" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TermsAccepted_di" bpmnElement="Flow_TermsAccepted">
+        <di:waypoint x="540" y="400" />
+        <di:waypoint x="615" y="400" />
+        <di:waypoint x="615" y="325" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="571" y="376" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TermsRejected_di" bpmnElement="Flow_TermsRejected">
+        <di:waypoint x="515" y="425" />
+        <di:waypoint x="515" y="480" />
+        <di:waypoint x="290" y="480" />
+        <di:waypoint x="290" y="340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="386" y="456" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToDMN_di" bpmnElement="Flow_ToDMN">
+        <di:waypoint x="640" y="300" />
+        <di:waypoint x="690" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CheckValid_di" bpmnElement="Flow_CheckValid">
+        <di:waypoint x="790" y="300" />
+        <di:waypoint x="840" y="300" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Valid_di" bpmnElement="Flow_Valid">
-        <di:waypoint x="540" y="270" />
-        <di:waypoint x="590" y="270" />
+        <di:waypoint x="890" y="300" />
+        <di:waypoint x="940" y="300" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="554" y="245" width="24" height="14" />
+          <dc:Bounds x="903" y="275" width="24" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_Invalid_di" bpmnElement="Flow_Invalid">
-        <di:waypoint x="515" y="295" />
-        <di:waypoint x="515" y="350" />
-        <di:waypoint x="290" y="350" />
-        <di:waypoint x="290" y="310" />
+      <bpmndi:BPMNEdge id="Flow_Rejected_Form_di" bpmnElement="Flow_Rejected_Form">
+        <di:waypoint x="865" y="325" />
+        <di:waypoint x="865" y="380" />
+        <di:waypoint x="290" y="380" />
+        <di:waypoint x="290" y="340" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="370" y="325" width="69" height="14" />
+          <dc:Bounds x="568" y="356" width="69" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Organic_di" bpmnElement="Flow_Organic">
-        <di:waypoint x="640" y="245" />
-        <di:waypoint x="640" y="210" />
-        <di:waypoint x="690" y="210" />
+        <di:waypoint x="990" y="300" />
+        <di:waypoint x="1040" y="300" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="650" y="190" width="18" height="14" />
+          <dc:Bounds x="1006" y="275" width="18" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_NotOrganic_di" bpmnElement="Flow_NotOrganic">
-        <di:waypoint x="640" y="270" />
-        <di:waypoint x="852" y="270" />
-        <di:waypoint x="870" y="270" />
-        <di:waypoint x="870" y="228" />
+        <di:waypoint x="965" y="325" />
+        <di:waypoint x="965" y="220" />
+        <di:waypoint x="1220" y="220" />
+        <di:waypoint x="1220" y="282" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="742" y="245" width="14" height="14" />
+          <dc:Bounds x="1082" y="196" width="14" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_APISuccess_di" bpmnElement="Flow_APISuccess">
-        <di:waypoint x="790" y="210" />
-        <di:waypoint x="852" y="210" />
+        <di:waypoint x="1140" y="300" />
+        <di:waypoint x="1202" y="300" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ErrorHandler_di" bpmnElement="Flow_ErrorHandler">
-        <di:waypoint x="740" y="268" />
-        <di:waypoint x="740" y="330" />
+        <di:waypoint x="1090" y="358" />
+        <di:waypoint x="1090" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TimeoutHandler_di" bpmnElement="Flow_TimeoutHandler">
-        <di:waypoint x="740" y="268" />
-        <di:waypoint x="740" y="330" />
+        <di:waypoint x="1090" y="358" />
+        <di:waypoint x="1090" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ReviewComplete_di" bpmnElement="Flow_ReviewComplete">
-        <di:waypoint x="790" y="370" />
-        <di:waypoint x="870" y="370" />
-        <di:waypoint x="870" y="228" />
+        <di:waypoint x="1140" y="460" />
+        <di:waypoint x="1220" y="460" />
+        <di:waypoint x="1220" y="318" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

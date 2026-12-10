@@ -27,6 +27,57 @@
       }
     },
     {
+      "label": "Description",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_14tq7qq",
+        "columns": null
+      },
+      "id": "Field_1hsdw77",
+      "key": "description"
+    },
+    {
+      "label": "Category",
+      "values": [
+        {
+          "label": "Fruit",
+          "value": "fruit"
+        },
+        {
+          "label": "Vegetables",
+          "value": "vegetables"
+        },
+        {
+          "label": "Dairy",
+          "value": "dairy"
+        },
+        {
+          "label": "Bakery",
+          "value": "bakery"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1p2r6wm",
+        "columns": null
+      },
+      "id": "Field_0upf6c9",
+      "key": "category",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Quantity Available",
+      "type": "number",
+      "layout": {
+        "row": "Row_1ai7dky",
+        "columns": null
+      },
+      "id": "Field_1dt9lo9",
+      "key": "quantity"
+    },
+    {
       "label": "Is Organic?",
       "type": "checkbox",
       "layout": {
@@ -45,6 +96,16 @@
       },
       "id": "Field_0r9y1ri",
       "key": "isAuthorized"
+    },
+    {
+      "label": "Agree to Terms?",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_1kkf6ef",
+        "columns": null
+      },
+      "id": "Field_1rtfxnq",
+      "key": "agreedToTerms"
     }
   ],
   "type": "default",

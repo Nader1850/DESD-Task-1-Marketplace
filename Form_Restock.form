@@ -1,0 +1,58 @@
+{
+  "components": [
+    {
+      "label": "Restock Quantity",
+      "type": "number",
+      "layout": {
+        "row": "Row_00ggp0b",
+        "columns": null
+      },
+      "id": "Field_117s3jo",
+      "key": "restockQuantity"
+    },
+    {
+      "label": "Reason for Restock",
+      "values": [
+        {
+          "label": "Seasonal Restock",
+          "value": "seasonal"
+        },
+        {
+          "label": "Supplier Delivery",
+          "value": "supplier"
+        },
+        {
+          "label": "Inventory Correction",
+          "value": "correction"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_04e55de",
+        "columns": null
+      },
+      "id": "Field_0v8j2lu",
+      "key": "restockReason"
+    },
+    {
+      "label": "Confirm Restock",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_1us41qa",
+        "columns": null
+      },
+      "id": "Field_1pw02jx",
+      "key": "isRestocked"
+    }
+  ],
+  "type": "default",
+  "id": "Form_Restock",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "versionTag": "Restock Form",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}
